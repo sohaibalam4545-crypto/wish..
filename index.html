@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Make a Wish</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cinzel:wght@500;600&family=Inter:wght@400;500&display=swap');
+
+  :root{
+    --void: #0b0710;
+    --wine: #2a0a14;
+    --wine-2: #4a0f1e;
+    --crimson: #c8264e;
+    --crimson-bright: #ff3c66;
+    --plum: #3c1a3e;
+    --parchment: #f0e3d8;
+    --parchment-dim: #cbb9ae;
+    --gold: #d9a441;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: radial-gradient(ellipse at 50% 0%, var(--wine-2) 0%, var(--wine) 45%, var(--void) 100%);
+    font-family: 'Inter', sans-serif;
+    color: var(--parchment);
+    overflow: hidden;
+  }
+
+  #stage{
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ambient floating embers */
+  .ember{
+    position: absolute;
+    bottom: -10px;
+    border-radius: 50%;
+    background: var(--crimson-bright);
+    opacity: 0.55;
+    filter: blur(0.5px);
+    animation: rise linear infinite;
+  }
+  @keyframes rise{
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    100% { transform: translateY(-110vh) translateX(var(--drift,20px)); opacity: 0; }
+  }
+
+  .screen{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 34px;
+    padding: 32px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  .screen.active{
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .eyebrow{
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--gold);
+    opacity: 0.75;
+  }
+
+  .question{
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: clamp(28px, 6vw, 52px);
+    max-width: 720px;
+    line-height: 1.15;
+    color: var(--parchment);
+    text-shadow: 0 0 24px rgba(200,38,78,0.35);
+  }
+
+  .btn-row{
+    position: relative;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    width: 100%;
+  }
+
+  button{
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.08em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 18px 44px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .yes-btn{
+    background: linear-gradient(160deg, var(--crimson-bright), var(--crimson));
+    color: var(--void);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 8px 30px rgba(255,60,102,0.35);
+    position: relative;
+    z-index: 2;
+  }
+  .yes-btn:hover{
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 10px 40px rgba(255,60,102,0.55);
+  }
+
+  .no-btn{
+    background: #1a1014;
+    color: var(--parchment);
+    border: 1px solid rgba(240,227,216,0.3);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 3;
+  }
+
+  .no-btn.placed{
+    position: fixed;
+  }
+
+  /* WILLOW SCREEN */
+  .willow-title{
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(22px, 5vw, 34px);
+    color: var(--parchment);
+    margin-bottom: 6px;
+  }
+
+  .willow-wrap{
+    cursor: pointer;
+    position: relative;
+    animation: sway 4s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  @keyframes sway{
+    0%,100%{ transform: rotate(-1.2deg); }
+    50%{ transform: rotate(1.2deg); }
+  }
+  .willow-wrap.broken{
+    animation: none;
+  }
+  .willow-wrap svg{
+    width: 90px;
+    height: auto;
+    filter: drop-shadow(0 0 18px rgba(217,164,65,0.3));
+    overflow: visible;
+  }
+
+  .willow-glow{
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity: 0.4; }
+    50%{ opacity: 0.8; }
+  }
+
+  .stick-top{
+    transform-origin: 100px 128px;
+    transition: transform 0.05s ease;
+  }
+  .stick-bottom{
+    transform-origin: 100px 128px;
+  }
+  .willow-wrap.broken .stick-top{
+    animation: snap-top 0.9s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .willow-wrap.broken .stick-bottom{
+    animation: snap-bottom 0.9s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  @keyframes snap-top{
+    0%{ transform: translate(0,0) rotate(0deg); }
+    100%{ transform: translate(-46px, 130px) rotate(-70deg); }
+  }
+  @keyframes snap-bottom{
+    0%{ transform: translate(0,0) rotate(0deg); }
+    100%{ transform: translate(30px, 60px) rotate(35deg); }
+  }
+  .splinter{
+    opacity: 0;
+  }
+  .willow-wrap.broken .splinter{
+    animation: splinter-out 0.5s ease-out forwards;
+  }
+  @keyframes splinter-out{
+    0%{ opacity: 1; transform: translate(0,0) scale(1); }
+    100%{ opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.4); }
+  }
+
+  .petal{
+    position: absolute;
+    top: 46%;
+    width: 7px;
+    height: 4px;
+    background: #a97c46;
+    border-radius: 1px;
+    opacity: 0;
+  }
+  .willow-wrap.broken .petal{
+    animation: scatter 1.4s ease-out forwards;
+  }
+
+  @keyframes scatter{
+    0%{ opacity: 1; transform: translate(0,0) rotate(0deg); }
+    100%{ opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+  }
+
+  .goat{
+    font-size: 40px;
+    display: inline-block;
+    animation: bounce 1.6s ease-in-out infinite;
+  }
+  @keyframes bounce{
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-8px); }
+  }
+
+  .final-message{
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(26px, 6vw, 44px);
+    max-width: 640px;
+    line-height: 1.2;
+  }
+
+  .hint{
+    font-size: 12px;
+    color: var(--parchment-dim);
+    opacity: 0.55;
+    letter-spacing: 0.05em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- Question 1 -->
+  <div class="screen active" data-screen="0">
+    <div class="eyebrow">One Wish Willow</div>
+    <div class="question">Are u dead from inside?</div>
+    <div class="btn-row">
+      <button class="yes-btn" data-yes style="font-size:18px;padding:18px 44px;">Yes</button>
+      <button class="no-btn" data-no>No</button>
+    </div>
+    <div class="hint">choose wisely</div>
+  </div>
+
+  <!-- Question 2 -->
+  <div class="screen" data-screen="1">
+    <div class="eyebrow">One Wish Willow</div>
+    <div class="question">Do u want to be undead from inside?</div>
+    <div class="btn-row">
+      <button class="yes-btn" data-yes style="font-size:18px;padding:18px 44px;">Yes</button>
+      <button class="no-btn" data-no>No</button>
+    </div>
+    <div class="hint">there is no wrong answer, only one answer</div>
+  </div>
+
+  <!-- Question 3 -->
+  <div class="screen" data-screen="2">
+    <div class="eyebrow">One Wish Willow</div>
+    <div class="question">Do u wanna make a wish?</div>
+    <div class="btn-row">
+      <button class="yes-btn" data-yes style="font-size:18px;padding:18px 44px;">Yes</button>
+      <button class="no-btn" data-no>No</button>
+    </div>
+    <div class="hint">it's already breaking, you know</div>
+  </div>
+
+  <!-- Willow screen -->
+  <div class="screen" data-screen="3">
+    <div class="willow-title">Make a wish then click it</div>
+    <div class="willow-wrap" id="willow">
+      <div class="petal" id="p1"></div>
+      <div class="petal" id="p2"></div>
+      <div class="petal" id="p3"></div>
+      <div class="petal" id="p4"></div>
+      <div class="petal" id="p5"></div>
+      <svg viewBox="60 10 80 250" xmlns="http://www.w3.org/2000/svg">
+        <ellipse class="willow-glow" cx="100" cy="128" rx="46" ry="120" fill="var(--plum)" opacity="0.35"/>
+
+        <!-- top half of the stick -->
+        <g class="stick-top">
+          <path d="M92 20 C 90 55, 94 90, 91 128 L 109 128 C 106 90, 110 55, 108 20 Z"
+                fill="#8a5a2f" stroke="#4a2f16" stroke-width="1.5"/>
+          <path d="M95 30 C 94 60, 96 95, 95 122" stroke="#5a3a1c" stroke-width="1.5" fill="none" opacity="0.7"/>
+          <path d="M104 35 C 105 65, 103 95, 104 122" stroke="#6a4522" stroke-width="1.5" fill="none" opacity="0.6"/>
+          <path d="M92 128 L 100 118 L 109 128 L 101 132 Z" fill="#c9a06a"/>
+        </g>
+
+        <!-- bottom half of the stick -->
+        <g class="stick-bottom">
+          <path d="M91 128 C 90 155, 92 195, 90 236 L 110 236 C 108 195, 110 155, 109 128 Z"
+                fill="#8a5a2f" stroke="#4a2f16" stroke-width="1.5"/>
+          <path d="M95 134 C 94 165, 96 200, 95 230" stroke="#5a3a1c" stroke-width="1.5" fill="none" opacity="0.7"/>
+          <path d="M104 138 C 105 168, 103 200, 104 230" stroke="#6a4522" stroke-width="1.5" fill="none" opacity="0.6"/>
+          <path d="M91 128 L 100 118 L 109 128 L 99 133 Z" fill="#c9a06a"/>
+        </g>
+
+        <!-- splintering fragments at the break point -->
+        <g class="splinter" style="--sx:-18px; --sy:-14px;"><rect x="93" y="120" width="4" height="12" fill="#c9a06a"/></g>
+        <g class="splinter" style="--sx:16px; --sy:-10px;"><rect x="103" y="122" width="3" height="10" fill="#a97c46"/></g>
+        <g class="splinter" style="--sx:-10px; --sy:16px;"><rect x="96" y="126" width="3" height="8" fill="#c9a06a"/></g>
+        <g class="splinter" style="--sx:12px; --sy:18px;"><rect x="101" y="128" width="4" height="10" fill="#a97c46"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Final -->
+  <div class="screen" data-screen="4">
+    <div class="eyebrow">Wish Granted</div>
+    <div class="final-message">Your wish has been granted.<br>Meh meh to ur face <span class="goat">🐐</span><span style="display:inline-block;">💋</span></div>
+    <div class="eyebrow" style="margin-top:-6px;">— BBH</div>
+  </div>
+
+</div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const screens = document.querySelectorAll('.screen');
+  let currentScreen = 0;
+
+  function goTo(index){
+    screens.forEach(s => s.classList.remove('active'));
+    const target = document.querySelector(`[data-screen="${index}"]`);
+    target.classList.add('active');
+    currentScreen = index;
+  }
+
+  // ---- Ember particles ----
+  function spawnEmbers(){
+    for(let i=0;i<28;i++){
+      const e = document.createElement('div');
+      e.className = 'ember';
+      const size = 2 + Math.random()*4;
+      e.style.width = size+'px';
+      e.style.height = size+'px';
+      e.style.left = Math.random()*100+'vw';
+      e.style.setProperty('--drift', (Math.random()*60-30)+'px');
+      e.style.animationDuration = (6+Math.random()*8)+'s';
+      e.style.animationDelay = (Math.random()*10)+'s';
+      stage.appendChild(e);
+    }
+  }
+  spawnEmbers();
+
+  // ---- Question screens: dodge + grow logic ----
+  document.querySelectorAll('.screen').forEach(screen => {
+    const idx = parseInt(screen.dataset.screen);
+    if(idx > 2) return; // only first 3 screens have yes/no
+
+    const yesBtn = screen.querySelector('[data-yes]');
+    const noBtn = screen.querySelector('[data-no]');
+    const row = screen.querySelector('.btn-row');
+    let scale = 1;
+
+    yesBtn.addEventListener('click', () => {
+      goTo(idx + 1);
+    });
+
+    function dodge(){
+      noBtn.classList.add('placed');
+      const btnW = noBtn.offsetWidth;
+      const btnH = noBtn.offsetHeight;
+      const margin = 20;
+      const maxX = window.innerWidth - btnW - margin;
+      const maxY = window.innerHeight - btnH - margin;
+      const newX = margin + Math.random() * (maxX - margin);
+      const newY = margin + Math.random() * (maxY - margin);
+      noBtn.style.left = newX + 'px';
+      noBtn.style.top = newY + 'px';
+      noBtn.style.transform = 'none';
+
+      scale = Math.min(scale + 0.18, 2.6);
+      yesBtn.style.transform = `scale(${scale})`;
+    }
+
+    noBtn.addEventListener('mouseenter', dodge);
+    noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); dodge(); }, {passive:false});
+    noBtn.addEventListener('click', (e) => { e.preventDefault(); dodge(); });
+  });
+
+  // ---- Willow break interaction ----
+  const willow = document.getElementById('willow');
+  const petals = ['p1','p2','p3','p4','p5'].map(id => document.getElementById(id));
+
+  willow.addEventListener('click', () => {
+    if(willow.classList.contains('broken')) return;
+    willow.classList.add('broken');
+
+    petals.forEach(p => {
+      const dx = (Math.random()*160 - 80) + 'px';
+      const dy = (Math.random()*-120 - 20) + 'px';
+      const rot = (Math.random()*360) + 'deg';
+      p.style.setProperty('--dx', dx);
+      p.style.setProperty('--dy', dy);
+      p.style.setProperty('--rot', rot);
+      p.style.left = (40 + Math.random()*140) + 'px';
+    });
+
+    setTimeout(() => { goTo(4); }, 1300);
+  });
+</script>
+
+</body>
+</html>
